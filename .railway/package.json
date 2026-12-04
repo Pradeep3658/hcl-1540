@@ -1,0 +1,7 @@
+{
+  "type": "module",
+  "devDependencies": {
+    "railway": "^3.20.3",
+    "typescript": "^7.0.2"
+  }
+}
