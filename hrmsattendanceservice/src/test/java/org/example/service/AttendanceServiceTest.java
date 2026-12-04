@@ -43,4 +43,26 @@ class AttendanceServiceTest {
         assertEquals(409, error.getStatusCode().value());
         verify(attendanceRepository, never()).save(org.mockito.ArgumentMatchers.any());
     }
+
+    @Test
+    void rejectsCheckOutBeforeCheckIn() {
+        var request = new AttendanceRequest(7L, LocalDate.of(2026, 12, 5),
+                AttendanceStatus.PRESENT, java.time.LocalTime.of(9, 0), java.time.LocalTime.of(6, 0));
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> service.createAttendance(request));
+        assertEquals(400, error.getStatusCode().value());
+        org.junit.jupiter.api.Assertions.assertTrue(error.getReason().contains("at or after"));
+        verify(employeeRepository, never()).findById(org.mockito.ArgumentMatchers.anyLong());
+        verify(attendanceRepository, never()).save(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void acceptsEqualCheckInAndCheckOutTimes() {
+        var request = new AttendanceRequest(7L, LocalDate.of(2026, 12, 5),
+                AttendanceStatus.PRESENT, java.time.LocalTime.of(9, 0), java.time.LocalTime.of(9, 0));
+        when(employeeRepository.findById(7L)).thenReturn(java.util.Optional.of(new org.example.model.Employee()));
+        when(attendanceRepository.existsByEmployeeIdAndAttendanceDate(7L, request.attendanceDate())).thenReturn(false);
+        when(attendanceRepository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(invocation -> invocation.getArgument(0));
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> service.createAttendance(request));
+    }
 }

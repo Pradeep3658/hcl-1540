@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -140,6 +141,15 @@ public class AttendanceService {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "checkInTime is required when checkOutTime is provided"
+            );
+        }
+
+        LocalTime checkIn = request.checkInTime();
+        LocalTime checkOut = request.checkOutTime();
+        if (checkIn != null && checkOut != null && checkOut.isBefore(checkIn)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Check-out time must be at or after check-in for same-day attendance"
             );
         }
     }
