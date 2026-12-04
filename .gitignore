@@ -1,12 +1,30 @@
 # backend
-backend/target
+**/target/
 *.iml
 
 # frontend
 frontend/node_modules
 frontend/dist
+**/node_modules/
+**/dist/
+**/build/
+*.log
+*.tmp
+*.swp
+.idea/
+.vscode/
+.tsupgrader/
+**/Dashboard.backup.jsx
+.DS_Store
+Thumbs.db
 
 .env
+.env.*
+!.env.example
+!.env.hrms.example
+!.env.production.example
+*.pem
+*.key
 
 ### IntelliJ IDEA ###
 out/
