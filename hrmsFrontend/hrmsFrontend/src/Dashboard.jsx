@@ -1,6 +1,7 @@
 
 import Payroll from './Payroll.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getAttendanceStats, getLocalDateString, validateAttendanceTimes } from './attendanceStats.js';
 
 import {
   createEmployee,
@@ -17,7 +18,7 @@ import {
 // DEFAULT VALUES
 // ========================================
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = getLocalDateString;
 
 const emptyEmployee = {
   name: '',
@@ -139,19 +140,9 @@ function Dashboard() {
     [employees]
   );
 
-  const todaysAttendance = attendance.filter(
-    record => record.attendanceDate === today()
+  const { totalEmployees, presentToday, notMarked, attendanceRate } = getAttendanceStats(
+    employees, attendance, today()
   );
-
-  const presentToday = todaysAttendance.filter(
-    record => record.status === 'PRESENT'
-  ).length;
-
-  const attendanceRate = todaysAttendance.length
-    ? Math.round(
-        (presentToday / todaysAttendance.length) * 100
-      )
-    : 0;
 
   const filteredEmployees = employees.filter(employee =>
     [
@@ -257,6 +248,13 @@ function Dashboard() {
   const submitDialog = async event => {
 
     event.preventDefault();
+    if (dialog.type === 'attendance') {
+      const validationError = validateAttendanceTimes(dialog.values);
+      if (validationError) {
+        setError(validationError);
+        return;
+      }
+    }
     setSaving(true);
 
     try {
@@ -665,7 +663,7 @@ function Dashboard() {
 
                     <StatCard
                       label="Total employees"
-                      value={employees.length}
+                      value={totalEmployees}
                       detail="In your directory"
                       icon="♙"
                       tone="blue"
@@ -674,17 +672,14 @@ function Dashboard() {
                     <StatCard
                       label="Present today"
                       value={presentToday}
-                      detail={`${todaysAttendance.length} attendance records`}
+                      detail={`${presentToday} present employees`}
                       icon="✓"
                       tone="green"
                     />
 
                     <StatCard
                       label="Not marked"
-                      value={Math.max(
-                        employees.length - todaysAttendance.length,
-                        0
-                      )}
+                      value={notMarked}
                       detail="Awaiting attendance"
                       icon="◷"
                       tone="amber"
@@ -693,7 +688,7 @@ function Dashboard() {
                     <StatCard
                       label="Attendance rate"
                       value={`${attendanceRate}%`}
-                      detail="Of records for today"
+                      detail="Present employees / total employees"
                       icon="↗"
                       tone="violet"
                     />
@@ -1005,7 +1000,7 @@ function Dashboard() {
                   />
 
                   <FormField
-                    label="Annual salary"
+                    label="Monthly Salary"
                     name="salary"
                     type="number"
                     min="0"
@@ -1268,7 +1263,7 @@ function EmployeeTable({
             <th>DEPARTMENT</th>
             <th>DESIGNATION</th>
             <th>TECH STACK</th>
-            <th>ANNUAL SALARY</th>
+            <th>MONTHLY SALARY</th>
             <th />
           </tr>
 
