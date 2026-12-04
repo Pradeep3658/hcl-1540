@@ -15,6 +15,7 @@ frontend/dist
 .vscode/
 .tsupgrader/
 **/Dashboard.backup.jsx
+hrmsapigateway/src/Main.java
 .DS_Store
 Thumbs.db
 
