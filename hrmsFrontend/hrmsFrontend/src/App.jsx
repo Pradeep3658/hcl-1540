@@ -12,11 +12,13 @@ function App() {
     <div>
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/home" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Registration />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/sample" element={<SampleCode />} />
+        <Route path="*" element={<Dashboard />} />
       </Routes>
     </BrowserRouter>
     </div>
