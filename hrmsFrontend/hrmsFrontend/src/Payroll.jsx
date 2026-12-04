@@ -307,7 +307,7 @@ export default function Payroll({ employees = [] }) {
             </label>
 
             <label>
-              Basic Salary (₹)
+              Monthly Basic Salary (₹)
               <input
                 type="number"
                 name="basicSalary"
@@ -434,7 +434,7 @@ export default function Payroll({ employees = [] }) {
               <thead>
                 <tr>
                   <th>Employee</th>
-                  <th>Basic Salary</th>
+                  <th>Monthly Basic Salary</th>
                   <th>Bonus</th>
                   <th>Deductions</th>
                   <th>Net Salary</th>

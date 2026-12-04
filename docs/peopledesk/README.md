@@ -104,7 +104,7 @@ Attendance request fields: `employeeId`, `attendanceDate` (`yyyy-MM-dd`), `statu
 | GET | `/payroll/api/payroll/attendance-health` | Check attendance service via Feign |
 | DELETE | `/payroll/api/payroll/{id}` | Delete payroll record |
 
-Payroll input fields are `employeeId`, `basicSalary`, `bonus`, `deductions`, `month`, and `year`. Net salary is calculated server-side.
+Employee salary is displayed as a monthly salary; existing stored values and API fields are unchanged. Payroll input fields are `employeeId`, `basicSalary`, `bonus`, `deductions`, `month`, and `year`. `basicSalary` is the monthly basic amount for the selected payroll month, and net salary is calculated server-side. Dashboard attendance rate is present employees divided by the distinct employee count; ABSENT and LEAVE count as marked, and duplicate or invalid-status records are ignored.
 
 ## Configure and run locally
 
