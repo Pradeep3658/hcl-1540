@@ -26,6 +26,7 @@ Thumbs.db
 !.env.production.example
 *.pem
 *.key
+CERTIFICATES/**/*.pdf
 
 ### IntelliJ IDEA ###
 out/
