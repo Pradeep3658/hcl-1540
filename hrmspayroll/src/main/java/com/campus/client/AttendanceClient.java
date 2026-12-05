@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import java.util.List;
 import java.util.Map;
 
-@FeignClient(name = "hrmsattendanceservice")
+@FeignClient(name = "hrmsattendanceservice", configuration = com.campus.config.AttendanceClientOAuth2Configuration.class)
 public interface AttendanceClient {
 
     @GetMapping("/actuator/health")
