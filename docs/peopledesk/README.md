@@ -1,6 +1,6 @@
 # PeopleDesk HRMS
 
-PeopleDesk is a human resources management application with employee, attendance, and payroll workflows. The repository contains a React/Vite frontend and four Java 17/Spring Boot services.
+PeopleDesk is a human resources management application with employee, attendance, and payroll workflows. The repository contains a React/Vite frontend and five Java 17/Spring Boot services.
 
 ## Features
 
@@ -11,18 +11,21 @@ PeopleDesk is a human resources management application with employee, attendance
 - Calculate net salary as basic salary plus bonus minus deductions.
 - Optionally calculate attendance-based deductions through a separate payroll endpoint. That flow requires 26 unique attendance records for the month and deducts basic salary proportionally for absent days.
 - Discover services through Eureka and route UI requests through the API Gateway.
+- Sign in with OpenID Connect Authorization Code + PKCE. Admin provisions accounts; ADMIN/HR manage HR records; EMPLOYEE accounts can read only their linked profile, attendance, and payroll.
 
-Authentication and authorization are not implemented in PeopleDesk. Attendance is not automatically imported into payroll; attendance-based calculation is an explicit payroll request. Hibernate validates the schema on startup; schema changes are applied explicitly with the SQL scripts in `deployment/mysql/`.
+No public registration or employee self-service clock-in/out is provided. Attendance is not automatically imported into payroll; attendance-based calculation is an explicit payroll request. Hibernate validates the business schemas on startup. Auth accounts are stored in a separate `hrms_auth_db` schema managed by Flyway; existing employee, attendance, and payroll records are not migrated or changed.
 
 ## Technology
 
-Java 17, Spring Boot, Spring Cloud, Netflix Eureka, Spring Cloud Gateway MVC, OpenFeign, Spring Data JPA, Hibernate, MySQL 8, Maven, Springdoc OpenAPI, Actuator, React 19, Vite, JavaScript, and CSS.
+Java 17, Spring Boot, Spring Cloud, Spring Authorization Server, Spring Security, OAuth 2.0, OpenID Connect, JWT/JWKS, BCrypt, Netflix Eureka, Spring Cloud Gateway MVC, OpenFeign, Spring Data JPA, Flyway, Hibernate, MySQL 8, Maven, React 19, Vite, `oidc-client-ts`, JavaScript, and CSS.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  Browser[React frontend :5173] -->|HTTP / CORS| Gateway[API Gateway :8080]
+  Browser[React frontend :5173] -->|OIDC Authorization Code + PKCE| Auth[Auth service :8083]
+  Browser -->|Bearer access token| Gateway[API Gateway :8080]
+  Auth --> AuthDB[(hrms_auth_db)]
   Gateway -->|lb://hrmsattendanceservice| Attendance[Attendance service :8081]
   Gateway -->|lb://hrmspayroll| Payroll[Payroll service :8082]
   Payroll -->|OpenFeign via Eureka| Attendance
@@ -31,6 +34,7 @@ flowchart LR
   Eureka[Eureka server :8761] --- Gateway
   Eureka --- Attendance
   Eureka --- Payroll
+  Eureka --- Auth
   MySQL[(MySQL :3306)] --- AttendanceDB
   MySQL --- PayrollDB
 ```
@@ -41,6 +45,7 @@ The browser calls the gateway. Eureka-backed load balancing resolves the attenda
 
 ```text
 hrmseurekaserver/                 Eureka registry
+hrmsauthservice/                  OIDC authorization server and account API
 hrmsattendanceservice/            Employee and attendance APIs
 hrmspayroll/                      Payroll APIs and Feign client
 hrmsapigateway/                   Gateway routes and CORS
@@ -55,13 +60,14 @@ docs/peopledesk/                  HRMS and deployment guides
 | Component | Port | Local URL |
 | --- | ---: | --- |
 | Eureka | 8761 | http://localhost:8761 |
+| Auth Service | 8083 | http://localhost:8083 |
 | Gateway | 8080 | http://localhost:8080 |
 | Attendance | 8081 | http://localhost:8081 |
 | Payroll | 8082 | http://localhost:8082 |
 | Vite frontend | 5173 | http://localhost:5173 |
 | MySQL | 3306 | localhost:3306 |
 
-Swagger UI is available at `/swagger-ui/index.html` on the attendance and payroll services (ports 8081 and 8082). Actuator health is available at `/actuator/health` on the services and gateway. The gateway intentionally exposes the application APIs, not Swagger routes.
+Direct access to Eureka, attendance, and payroll requires authentication. Actuator exposes only `/actuator/health`; details are hidden. Swagger may be available directly on services but requires a valid bearer token. The gateway intentionally exposes the application APIs, not Swagger routes.
 
 ## REST API
 
@@ -106,11 +112,13 @@ Attendance request fields: `employeeId`, `attendanceDate` (`yyyy-MM-dd`), `statu
 
 Employee salary is displayed as a monthly salary; existing stored values and API fields are unchanged. Payroll input fields are `employeeId`, `basicSalary`, `bonus`, `deductions`, `month`, and `year`. `basicSalary` is the monthly basic amount for the selected payroll month, and net salary is calculated server-side. Dashboard attendance rate is present employees divided by the distinct employee count; ABSENT and LEAVE count as marked, and duplicate or invalid-status records are ignored.
 
+Every API request requires a JWT. Tokens are RS256 signed, limited to eight minutes, checked for issuer, audience, and expiry, and are never persisted by the frontend. Payroll uses a separate five-minute client-credentials token scoped to attendance reads. See [SECURITY.md](SECURITY.md) for role rules, environment setup, and limitations.
+
 ## Configure and run locally
 
 ### Option A: Docker Compose
 
-Install Docker Desktop with Compose. Copy `.env.hrms.example` to `.env.hrms`, replace the two password placeholders with the same local-only value, then run:
+Install Docker Desktop with Compose. Copy `.env.hrms.example` to `.env.hrms`, replace every placeholder with newly generated local-only values, then run:
 
 ```powershell
 docker compose --env-file .env.hrms -f docker-compose.hrms.yml up --build
@@ -130,15 +138,16 @@ mysql> SOURCE deployment/mysql/init.sql;
 Set `DB_USERNAME` and `DB_PASSWORD` in the shell. The services default to `root` for the username and require `DB_PASSWORD`. Start components in this order, each in a separate terminal:
 
 ```powershell
-# In five separate terminals, from the repository root:
+# In separate terminals, from the repository root, first load `.env.hrms` process variables in each terminal, then start:
 Set-Location hrmseurekaserver; mvn spring-boot:run
+Set-Location hrmsauthservice; mvn spring-boot:run
 Set-Location hrmsattendanceservice; mvn spring-boot:run
 Set-Location hrmspayroll; mvn spring-boot:run
 Set-Location hrmsapigateway; mvn spring-boot:run
 Set-Location hrmsFrontend/hrmsFrontend; npm ci; npm run dev
 ```
 
-The attendance and payroll services use `EUREKA_DEFAULT_ZONE` (default `http://localhost:8761/eureka/`). Database URLs can be overridden with `DB_URL`; ports can be set with `SERVER_PORT` or platform-provided `PORT`. Set `CORS_ALLOWED_ORIGINS` on the gateway to a comma-separated list of exact frontend origins. The frontend reads `VITE_API_URL` at build time and defaults to `http://localhost:8080`. `JPA_DDL_AUTO` defaults to `validate`; create/update tables explicitly with the SQL scripts before service startup.
+Run the five backend apps in separate terminals (Auth, Eureka, Attendance, Payroll, Gateway) with variables from `.env.hrms` available in each terminal. Set `SESSION_COOKIE_SECURE=false` for local HTTP only. In host-run mode use `JWT_JWKS_URI=http://localhost:8083/oauth2/jwks`, `AUTH_TOKEN_URI=http://localhost:8083/oauth2/token`, and an authenticated Eureka URL. Compose sets internal service URLs. Set exact CORS origins, never wildcards. `JPA_DDL_AUTO=validate`; business tables must already exist. The auth migration creates tables only in the new auth schema.
 
 ## Validation
 
@@ -151,7 +160,7 @@ npm test
 npm run build
 ```
 
-For Railway and Vercel configuration, environment variables, and service setup, see [DEPLOYMENT.md](DEPLOYMENT.md). No cloud resources are created by this repository configuration.
+For environment generation, account bootstrap, exact manual startup, Railway and Vercel variables, and manual security checks, see [SECURITY.md](SECURITY.md) and [DEPLOYMENT.md](DEPLOYMENT.md). No cloud resources are created by this repository configuration.
 
 ## Troubleshooting
 
@@ -164,4 +173,4 @@ For Railway and Vercel configuration, environment variables, and service setup, 
 
 ## Future work
 
-Add authentication and role-based authorization, schema migrations, stronger employee/payroll validation, database-backed integration tests, production observability, and an audited payroll approval workflow.
+Add externalized OAuth authorization persistence for horizontal scaling, key rotation overlap, database-backed end-to-end tests, production observability, and an audited payroll approval workflow.
