@@ -1,0 +1,26 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #172033;
+  background: #f4f6fb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+.login-shell { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.login-card { width: min(100%, 440px); padding: 42px; border: 1px solid #e5e9f2; border-radius: 20px; background: #fff; box-shadow: 0 18px 60px #20325b14; }
+.brand-mark { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 15px; color: #fff; background: linear-gradient(135deg, #5269ee, #7a5af8); font-size: 25px; font-weight: 800; }
+.eyebrow { margin: 24px 0 8px; color: #6472df; font-size: 11px; font-weight: 800; letter-spacing: .14em; }
+h1 { margin: 0; font-size: 30px; letter-spacing: -.04em; }
+.subtitle, .help { color: #667085; line-height: 1.55; }
+form { display: grid; gap: 10px; margin-top: 28px; }
+label { margin-top: 7px; font-size: 13px; font-weight: 650; }
+input { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #d8deeb; border-radius: 9px; font: inherit; }
+input:focus { outline: 3px solid #6575ee2b; border-color: #6575ee; }
+button { min-height: 47px; margin-top: 12px; border: 0; border-radius: 9px; color: #fff; background: #5869e8; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover { background: #4658d4; }
+.help { margin: 23px 0 0; font-size: 12px; text-align: center; }
+.message { padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+.error { color: #a52222; background: #fff0f0; }
+@media (max-width: 480px) { .login-card { padding: 30px 23px; } }

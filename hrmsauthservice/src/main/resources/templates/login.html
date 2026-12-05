@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Sign in · PeopleDesk</title>
+  <link rel="stylesheet" href="/assets/login.css">
+</head>
+<body>
+  <main class="login-shell">
+    <section class="login-card" aria-labelledby="heading">
+      <div class="brand-mark" aria-hidden="true">P</div>
+      <p class="eyebrow">PEOPLEDESK HRMS</p>
+      <h1 id="heading">Welcome back</h1>
+      <p class="subtitle">Sign in securely to continue to your workspace.</p>
+      <p class="message error" role="alert" th:if="${param.error}">Email or password is incorrect.</p>
+      <p class="message error" role="alert" th:if="${param.logout}">You have signed out.</p>
+      <form method="post" th:action="@{/login}" autocomplete="on">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <label for="username">Work email</label>
+        <input id="username" name="username" type="email" autocomplete="username" required maxlength="190" autofocus>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit">Sign in</button>
+      </form>
+      <p class="help">Contact your PeopleDesk administrator if you need an account.</p>
+    </section>
+  </main>
+</body>
+</html>
