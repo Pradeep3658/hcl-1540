@@ -6,18 +6,17 @@ export default defineConfig({
 
   server: {
     port: 5173,
+    strictPort: true,
 
     proxy: {
-      '/attendance-api': {
-        target: 'http://localhost:8081',
+      '/attendance': {
+        target: 'http://localhost:8080',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/attendance-api/, '')
       },
 
-      '/payroll-api': {
-        target: 'http://localhost:8082',
+      '/payroll': {
+        target: 'http://localhost:8080',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/payroll-api/, '')
       }
     }
   }

@@ -1,4 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+vi.mock('./auth.js', () => ({
+  authManager: {
+    getUser: vi.fn().mockResolvedValue({ access_token: 'test-access-token', expired: false }),
+  },
+}));
 import { createAttendance, getEmployees } from './api.js';
 
 afterEach(() => {
@@ -41,7 +46,7 @@ describe('HRMS API client', () => {
       expect.stringMatching(/\/attendance$/),
       expect.objectContaining({
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { Authorization: 'Bearer test-access-token', 'Content-Type': 'application/json' },
         body: JSON.stringify(record),
       }),
     );

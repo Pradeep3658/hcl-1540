@@ -1,7 +1,9 @@
 
 import Payroll from './Payroll.jsx';
+import AccountManagement from './AccountManagement.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getAttendanceStats, getLocalDateString, validateAttendanceTimes } from './attendanceStats.js';
+import { useAuth } from './authContext.js';
 
 import {
   createEmployee,
@@ -9,7 +11,9 @@ import {
   deleteEmployee,
   deleteAttendance,
   getEmployees,
+  getMyEmployee,
   getAttendance,
+  getEmployeeAttendance,
   updateEmployee,
   updateAttendance,
 } from './api.js';
@@ -37,14 +41,21 @@ const emptyAttendance = {
   checkOutTime: '',
 };
 
-const fetchData = () =>
-  Promise.all([getEmployees(), getAttendance()]);
+const fetchData = (account, roles) => {
+  const employeeOnly = roles.includes('EMPLOYEE') && !roles.some(role => ['ADMIN', 'HR'].includes(role));
+  return employeeOnly
+    ? Promise.all([getMyEmployee(), getEmployeeAttendance(account.employeeId)]).then(([employee, rows]) => [[employee], rows])
+    : Promise.all([getEmployees(), getAttendance()]);
+};
 
 // ========================================
 // MAIN DASHBOARD COMPONENT
 // ========================================
 
 function Dashboard() {
+
+  const { account, roles, logout } = useAuth();
+  const canManage = roles.some(role => ['ADMIN', 'HR'].includes(role));
 
   const [employees, setEmployees] = useState([]);
   const [attendance, setAttendance] = useState([]);
@@ -66,7 +77,7 @@ function Dashboard() {
     setError('');
 
     try {
-      const [employeeRows, attendanceRows] = await fetchData();
+      const [employeeRows, attendanceRows] = await fetchData(account, roles);
 
       setEmployees(employeeRows);
       setAttendance(attendanceRows);
@@ -78,7 +89,7 @@ function Dashboard() {
       setLoading(false);
     }
 
-  }, []);
+  }, [account, roles]);
 
   useEffect(() => {
 
@@ -87,7 +98,7 @@ function Dashboard() {
     const loadInitialData = async () => {
 
       try {
-        const [employeeRows, attendanceRows] = await fetchData();
+        const [employeeRows, attendanceRows] = await fetchData(account, roles);
 
         if (!cancelled) {
           setEmployees(employeeRows);
@@ -114,7 +125,7 @@ function Dashboard() {
       cancelled = true;
     };
 
-  }, []);
+  }, [account, roles]);
 
   useEffect(() => {
 
@@ -384,6 +395,7 @@ function Dashboard() {
     employees: 'Employees',
     attendance: 'Attendance',
     payroll: 'Payroll',
+    accounts: 'Accounts',
   }[activeView];
 
   // ========================================
@@ -433,6 +445,14 @@ function Dashboard() {
             Overview
           </button>
 
+          {roles.includes('ADMIN') && <button
+            className={activeView === 'accounts' ? 'nav-item active' : 'nav-item'}
+            onClick={() => navigate('accounts')}
+          >
+            <span className="nav-icon">⚙</span>
+            Accounts
+          </button>}
+
           <button
             className={
               activeView === 'employees'
@@ -481,14 +501,15 @@ function Dashboard() {
         <div className="sidebar-footer">
 
           <span className="avatar avatar-small">
-            HR
+            {roles.includes('ADMIN') ? 'AD' : canManage ? 'HR' : 'EM'}
           </span>
 
           <span>
-            <strong>HR Manager</strong>
-            <small>Workspace admin</small>
+            <strong>{account?.email || 'PeopleDesk user'}</strong>
+            <small>{roles.join(', ')}</small>
           </span>
 
+          <button className="text-button" onClick={logout}>Sign out</button>
           <span className="footer-dots">
             ···
           </span>
@@ -515,14 +536,14 @@ function Dashboard() {
 
             <a
               className="api-link"
-              href="http://localhost:8080/swagger-ui/index.html"
+              href={`${import.meta.env.VITE_API_URL || 'http://localhost:8080'}/swagger-ui/index.html`}
               target="_blank"
               rel="noreferrer"
             >
               API docs ↗
             </a>
 
-            <span className="avatar">HR</span>
+            <span className="avatar">{roles.includes('ADMIN') ? 'AD' : canManage ? 'HR' : 'EM'}</span>
 
           </div>
 
@@ -534,7 +555,11 @@ function Dashboard() {
 
           {activeView === 'payroll' ? (
 
-            <Payroll employees={employees} />
+            <Payroll employees={employees} roles={roles} employeeId={account?.employeeId} />
+
+          ) : activeView === 'accounts' && roles.includes('ADMIN') ? (
+
+            <AccountManagement />
 
           ) : (
 
@@ -561,7 +586,7 @@ function Dashboard() {
 
                   <h1>
                     {activeView === 'overview'
-                      ? 'Good day, HR team'
+                      ? `Good day${account?.email ? `, ${account.email}` : ''}`
                       : pageTitle}
                   </h1>
 
@@ -587,7 +612,7 @@ function Dashboard() {
                     ↻ <span>Refresh</span>
                   </button>
 
-                  {activeView !== 'attendance' && (
+                  {canManage && activeView !== 'attendance' && (
 
                     <button
                       className="button button-primary"
@@ -598,7 +623,7 @@ function Dashboard() {
 
                   )}
 
-                  {activeView === 'attendance' && (
+                  {canManage && activeView === 'attendance' && (
 
                     <button
                       className="button button-primary"
@@ -725,6 +750,7 @@ function Dashboard() {
                           .slice(0, 5)}
                         employeesById={employeesById}
                         loading={loading}
+                        canManage={canManage}
                         compact
                         onEdit={openAttendanceForm}
                         onDelete={removeAttendance}
@@ -826,19 +852,20 @@ function Dashboard() {
                     query={query}
                     onQuery={setQuery}
                     placeholder="Search name, email, department..."
-                    action={
+                    action={canManage && (
                       <button
                         className="button button-primary button-small"
                         onClick={() => openEmployeeForm()}
                       >
                         ＋ Add employee
                       </button>
-                    }
+                    )}
                   />
 
                   <EmployeeTable
                     employees={filteredEmployees}
                     loading={loading}
+                    canManage={canManage}
                     onEdit={openEmployeeForm}
                     onDelete={removeEmployee}
                   />
@@ -859,7 +886,7 @@ function Dashboard() {
                     query={query}
                     onQuery={setQuery}
                     placeholder="Search employee, status, date..."
-                    action={
+                    action={canManage && (
                       <button
                         className="button button-primary button-small"
                         onClick={() => openAttendanceForm()}
@@ -867,7 +894,7 @@ function Dashboard() {
                       >
                         ＋ Record attendance
                       </button>
-                    }
+                    )}
                   />
 
                   {!employees.length && !loading && (
@@ -882,6 +909,7 @@ function Dashboard() {
                     records={filteredAttendance}
                     employeesById={employeesById}
                     loading={loading}
+                    canManage={canManage}
                     onEdit={openAttendanceForm}
                     onDelete={removeAttendance}
                   />
@@ -1231,6 +1259,7 @@ function TableToolbar({
 function EmployeeTable({
   employees,
   loading,
+  canManage,
   onEdit,
   onDelete
 }) {
@@ -1264,7 +1293,7 @@ function EmployeeTable({
             <th>DESIGNATION</th>
             <th>TECH STACK</th>
             <th>MONTHLY SALARY</th>
-            <th />
+            {canManage && <th />}
           </tr>
 
         </thead>
@@ -1308,14 +1337,13 @@ function EmployeeTable({
 
               <td>{formatMoney(employee.salary)}</td>
 
-              <td>
-
+              {canManage && <td>
                 <RowActions
                   onEdit={() => onEdit(employee)}
                   onDelete={() => onDelete(employee)}
                 />
 
-              </td>
+              </td>}
 
             </tr>
 
@@ -1339,6 +1367,7 @@ function AttendanceTable({
   records,
   employeesById,
   loading,
+  canManage,
   onEdit,
   onDelete,
   compact = false
@@ -1374,7 +1403,7 @@ function AttendanceTable({
             <th>CHECK IN</th>
             <th>CHECK OUT</th>
 
-            {!compact && <th />}
+            {!compact && canManage && <th />}
 
           </tr>
 
@@ -1437,7 +1466,7 @@ function AttendanceTable({
                   {record.checkOutTime?.slice(0, 5) || '—'}
                 </td>
 
-                {!compact && (
+                {!compact && canManage && (
 
                   <td>
 

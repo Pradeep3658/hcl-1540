@@ -1,4 +1,6 @@
 
+import { authManager } from './auth.js';
+
 const API_BASE_URL =
   (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '');
 
@@ -8,11 +10,17 @@ const API_BASE_URL =
 
 async function request(path, options = {}) {
   let response;
+  const session = await authManager.getUser();
+  if (!session || session.expired) {
+    window.dispatchEvent(new Event('auth-expired'));
+    throw new Error('Your session expired. Please sign in again.');
+  }
 
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
       headers: {
+        Authorization: `Bearer ${session.access_token}`,
         ...(options.body
           ? { 'Content-Type': 'application/json' }
           : {}),
@@ -40,6 +48,7 @@ async function request(path, options = {}) {
         : await response.text();
 
   if (!response.ok) {
+    if (response.status === 401) window.dispatchEvent(new Event('auth-expired'));
     const message =
       typeof body === 'string'
         ? body
@@ -60,6 +69,8 @@ async function request(path, options = {}) {
 
 export const getEmployees = () =>
   request('/attendance/employees');
+
+export const getMyEmployee = () => request('/attendance/employees/me');
 
 export const createEmployee = (employee) =>
   request('/attendance/addEmp', {
@@ -85,6 +96,9 @@ export const deleteEmployee = (id) =>
 export const getAttendance = () =>
   request('/attendance/attendance');
 
+export const getEmployeeAttendance = (employeeId) =>
+  request(`/attendance/attendance/employee/${employeeId}`);
+
 export const createAttendance = (record) =>
   request('/attendance/attendance', {
     method: 'POST',
@@ -108,6 +122,8 @@ export const deleteAttendance = (id) =>
 
 export const getPayrolls = () =>
   request('/payroll/api/payroll');
+
+export const getMyPayroll = (employeeId) => request(`/payroll/api/payroll/employee/${employeeId}`);
 
 export const getPayrollById = (id) =>
   request(`/payroll/api/payroll/${id}`);

@@ -1,8 +1,9 @@
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import {
   getPayrolls,
+  getMyPayroll,
   createPayroll,
   deletePayroll
 } from './api.js';
@@ -23,7 +24,12 @@ const emptyForm = {
   deductions: 0
 };
 
-export default function Payroll({ employees = [] }) {
+export default function Payroll({ employees = [], roles = [], employeeId }) {
+  const canManage = roles.some(role => ['ADMIN', 'HR'].includes(role));
+  const loadData = useCallback(
+    () => canManage ? getPayrolls() : getMyPayroll(employeeId),
+    [canManage, employeeId],
+  );
 
   const [payrolls, setPayrolls] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -46,7 +52,7 @@ export default function Payroll({ employees = [] }) {
     setError('');
 
     try {
-      const data = await getPayrolls();
+      const data = await loadData();
       setPayrolls(data);
     } catch (err) {
       setError(err.message);
@@ -63,7 +69,7 @@ export default function Payroll({ employees = [] }) {
       setError('');
 
       try {
-        const data = await getPayrolls();
+        const data = await loadData();
         if (active) setPayrolls(data);
       } catch (err) {
         if (active) setError(err.message);
@@ -74,7 +80,7 @@ export default function Payroll({ employees = [] }) {
 
     load();
     return () => { active = false; };
-  }, []);
+  }, [loadData]);
 
   const filteredPayrolls = payrolls.filter(
     (p) =>
@@ -182,10 +188,9 @@ export default function Payroll({ employees = [] }) {
       <div className="page-heading">
 
         <div>
-          <h1>Payroll Management</h1>
+          <h1>{canManage ? 'Payroll Management' : 'My Payroll'}</h1>
           <p className="page-subtitle">
-            Manage monthly employee salaries,
-            bonuses and deductions.
+            {canManage ? 'Manage monthly employee salary, bonuses and deductions.' : 'Review your monthly payroll records.'}
           </p>
         </div>
 
@@ -199,7 +204,7 @@ export default function Payroll({ employees = [] }) {
             Refresh
           </button>
 
-          <button
+          {canManage && <button
             className="button button-primary"
             onClick={() => {
               setForm({ ...emptyForm, month, year });
@@ -207,7 +212,7 @@ export default function Payroll({ employees = [] }) {
             }}
           >
             + Generate Payroll
-          </button>
+          </button>}
 
         </div>
 
@@ -438,7 +443,7 @@ export default function Payroll({ employees = [] }) {
                   <th>Bonus</th>
                   <th>Deductions</th>
                   <th>Net Salary</th>
-                  <th>Action</th>
+                  {canManage && <th>Action</th>}
                 </tr>
               </thead>
 
@@ -471,7 +476,7 @@ export default function Payroll({ employees = [] }) {
                       {formatMoney(payroll.netSalary)}
                     </td>
 
-                    <td>
+                    {canManage && <td>
                       <button
                         className="button button-secondary"
                         style={{ color: '#dc2626' }}
@@ -479,7 +484,7 @@ export default function Payroll({ employees = [] }) {
                       >
                         Delete
                       </button>
-                    </td>
+                    </td>}
 
                   </tr>
 
