@@ -5,6 +5,10 @@ RUN npm ci
 COPY . .
 ARG VITE_API_URL=http://localhost:8080
 ENV VITE_API_URL=$VITE_API_URL
+ARG VITE_AUTH_URL=http://localhost:8083
+ENV VITE_AUTH_URL=$VITE_AUTH_URL
+ARG VITE_OIDC_CLIENT_ID=peopledesk-web
+ENV VITE_OIDC_CLIENT_ID=$VITE_OIDC_CLIENT_ID
 RUN npm run build
 
 FROM nginx:stable-alpine

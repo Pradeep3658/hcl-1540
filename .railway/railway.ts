@@ -12,6 +12,13 @@ export default defineRailway(() => {
     healthcheckTimeout: 300,
   });
 
+  const auth = service("hrmsauthservice", {
+    source: source("hrmsauthservice"),
+    env: { PORT: "8083", SESSION_COOKIE_SECURE: "true" },
+    healthcheck: "/actuator/health",
+    healthcheckTimeout: 300,
+  });
+
   const attendance = service("hrmsattendanceservice", {
     source: source("hrmsattendanceservice"),
     env: { PORT: "8081", JPA_DDL_AUTO: "validate", JPA_SHOW_SQL: "false" },
@@ -34,6 +41,6 @@ export default defineRailway(() => {
   });
 
   return project("PeopleDesk HRMS", {
-    resources: [group("Backend", [eureka, attendance, payroll, gateway])],
+    resources: [group("Backend", [eureka, auth, attendance, payroll, gateway])],
   });
 });

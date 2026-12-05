@@ -19,6 +19,8 @@ services:
     build: ./hrmseurekaserver
     environment:
       SERVER_PORT: 8761
+      EUREKA_USERNAME: ${EUREKA_USERNAME:?Set EUREKA_USERNAME in .env.hrms}
+      EUREKA_PASSWORD: ${EUREKA_PASSWORD:?Set EUREKA_PASSWORD in .env.hrms}
     ports:
       - "8761:8761"
 
@@ -27,9 +29,12 @@ services:
     environment:
       SERVER_PORT: 8081
       DB_URL: jdbc:mysql://mysql:3306/hrms_attendance_db
-      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in .env.hrms}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.hrms}
-      EUREKA_DEFAULT_ZONE: http://eureka:8761/eureka/
+      EUREKA_DEFAULT_ZONE: http://${EUREKA_USERNAME}:${EUREKA_PASSWORD}@eureka:8761/eureka/
+      JWT_ISSUER_URI: ${JWT_ISSUER_URI:?Set JWT_ISSUER_URI in .env.hrms}
+      JWT_JWKS_URI: http://auth:8083/oauth2/jwks
+      JWT_EXPECTED_AUDIENCES: hrms-api,hrms-attendance-api
       JPA_DDL_AUTO: validate
       JPA_SHOW_SQL: "false"
     depends_on:
@@ -45,9 +50,15 @@ services:
     environment:
       SERVER_PORT: 8082
       DB_URL: jdbc:mysql://mysql:3306/hrms_payroll_db
-      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in .env.hrms}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.hrms}
-      EUREKA_DEFAULT_ZONE: http://eureka:8761/eureka/
+      EUREKA_DEFAULT_ZONE: http://${EUREKA_USERNAME}:${EUREKA_PASSWORD}@eureka:8761/eureka/
+      JWT_ISSUER_URI: ${JWT_ISSUER_URI:?Set JWT_ISSUER_URI in .env.hrms}
+      JWT_JWKS_URI: http://auth:8083/oauth2/jwks
+      JWT_EXPECTED_AUDIENCES: hrms-api
+      AUTH_TOKEN_URI: http://auth:8083/oauth2/token
+      PAYROLL_SERVICE_CLIENT_ID: ${PAYROLL_SERVICE_CLIENT_ID:?Set PAYROLL_SERVICE_CLIENT_ID in .env.hrms}
+      PAYROLL_SERVICE_CLIENT_SECRET: ${PAYROLL_SERVICE_CLIENT_SECRET:?Set PAYROLL_SERVICE_CLIENT_SECRET in .env.hrms}
       JPA_DDL_AUTO: validate
       JPA_SHOW_SQL: "false"
     depends_on:
@@ -62,8 +73,11 @@ services:
     build: ./hrmsapigateway
     environment:
       SERVER_PORT: 8080
-      EUREKA_DEFAULT_ZONE: http://eureka:8761/eureka/
+      EUREKA_DEFAULT_ZONE: http://${EUREKA_USERNAME}:${EUREKA_PASSWORD}@eureka:8761/eureka/
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      JWT_ISSUER_URI: ${JWT_ISSUER_URI:?Set JWT_ISSUER_URI in .env.hrms}
+      JWT_JWKS_URI: http://auth:8083/oauth2/jwks
+      JWT_EXPECTED_AUDIENCES: hrms-api
     depends_on:
       eureka:
         condition: service_started
@@ -79,10 +93,39 @@ services:
       context: ./hrmsFrontend/hrmsFrontend
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
+        VITE_AUTH_URL: ${VITE_AUTH_URL:-http://localhost:8083}
+        VITE_OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-peopledesk-web}
     depends_on:
       - gateway
     ports:
       - "5173:80"
+
+  auth:
+    build: ./hrmsauthservice
+    environment:
+      SERVER_PORT: 8083
+      AUTH_DB_URL: jdbc:mysql://mysql:3306/hrms_auth_db
+      AUTH_DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in .env.hrms}
+      AUTH_DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.hrms}
+      JWT_ISSUER_URI: ${JWT_ISSUER_URI:?Set JWT_ISSUER_URI in .env.hrms}
+      JWT_KEY_ID: ${JWT_KEY_ID:?Set JWT_KEY_ID in .env.hrms}
+      JWT_PRIVATE_KEY_PEM: ${JWT_PRIVATE_KEY_PEM:?Set JWT_PRIVATE_KEY_PEM in .env.hrms}
+      JWT_PUBLIC_KEY_PEM: ${JWT_PUBLIC_KEY_PEM:?Set JWT_PUBLIC_KEY_PEM in .env.hrms}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?Set OIDC_CLIENT_ID in .env.hrms}
+      OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:?Set OIDC_REDIRECT_URI in .env.hrms}
+      OIDC_POST_LOGOUT_REDIRECT_URI: ${OIDC_POST_LOGOUT_REDIRECT_URI:?Set OIDC_POST_LOGOUT_REDIRECT_URI in .env.hrms}
+      AUTH_CORS_ALLOWED_ORIGINS: ${AUTH_CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      AUTH_RATE_LIMIT_HMAC_KEY: ${AUTH_RATE_LIMIT_HMAC_KEY:?Set AUTH_RATE_LIMIT_HMAC_KEY in .env.hrms}
+      PAYROLL_SERVICE_CLIENT_ID: ${PAYROLL_SERVICE_CLIENT_ID:?Set PAYROLL_SERVICE_CLIENT_ID in .env.hrms}
+      PAYROLL_SERVICE_CLIENT_SECRET_HASH: ${PAYROLL_SERVICE_CLIENT_SECRET_HASH:?Set PAYROLL_SERVICE_CLIENT_SECRET_HASH in .env.hrms}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD_HASH: ${BOOTSTRAP_ADMIN_PASSWORD_HASH:-}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8083:8083"
 
 volumes:
   hrms_mysql_data:

@@ -1,5 +1,6 @@
 CREATE DATABASE IF NOT EXISTS hrms_attendance_db;
 CREATE DATABASE IF NOT EXISTS hrms_payroll_db;
+CREATE DATABASE IF NOT EXISTS hrms_auth_db;
 
 USE hrms_attendance_db;
 
