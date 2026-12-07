@@ -134,6 +134,7 @@ def main():
 
     member = dict(email="member@example.invalid", initialPassword=PASSWORD, role="EMPLOYEE", employeeId=eid)
     call(AUTH, ACCOUNTS, 400, data=member, token=second)
+    call(AUTH, ACCOUNTS, 400, data=dict(member, email="employee@example.com"), token=first)
     call(AUTH, ACCOUNTS, 201, data=member, token=first)
     call(AUTH, ACCOUNTS, 201, data=dict(email="hr@example.invalid", initialPassword=PASSWORD, role="HR"), token=first)
     hr = login("hr@example.invalid", PASSWORD)
@@ -170,7 +171,18 @@ def main():
     call(API, f"{PAYROLL}/{saved['id']}", 204, token=first, method="DELETE")
     call(API, f"{ATTENDANCE}/{aid}", 204, token=first, method="DELETE")
     disposable = call(API, "/attendance/addEmp", 201, token=first, data=details)
-    call(API, f"/attendance/deleteEmp/{disposable['id']}", 200, token=first)
+    call(API, f"/attendance/deleteEmp/{disposable['id']}", 200, token=first, method="DELETE")
+    call(API, PAYROLL + "/attendance-based", 400, token=hr, data=payroll)
+    for day in range(3, 28):
+        call(API, ATTENDANCE, 201, token=hr, data=dict(
+            attendance, attendanceDate=f"2026-12-{day:02}", status="ABSENT" if day == 3 else "PRESENT",
+        ))
+    computed = call(API, PAYROLL + "/attendance-based", 201, token=hr, data=payroll)
+    assert computed["netSalary"] == 966.54
+    call(API, PAYROLL + "/attendance-based", 404, token=second, data=payroll)
+    for _ in range(5):
+        call(AUTH, "/api/signup", 409, data=signup(FIRST))
+    call(AUTH, "/api/signup", 429, data=signup(FIRST))
     print("Signup, legacy access, role checks and cross-workspace isolation passed")
 
 

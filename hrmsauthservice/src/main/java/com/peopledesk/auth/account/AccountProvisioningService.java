@@ -31,6 +31,9 @@ public class AccountProvisioningService {
         }
         validateEmployeeWorkspace(employeeId, workspace);
         String normalizedEmail = UserAccount.normalizeEmail(email);
+        if (!"legacy".equals(workspace) && !normalizedEmail.endsWith(".invalid")) {
+            throw new IllegalArgumentException("Demo accounts must use a fictional email domain ending in .invalid");
+        }
         if (initialPassword == null || initialPassword.length() < 14
                 || initialPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new IllegalArgumentException("Initial password must contain 14 to 72 UTF-8 bytes");

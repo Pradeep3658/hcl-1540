@@ -36,7 +36,7 @@ public class AccountController {
 
     @GetMapping("/me")
     public CurrentUser currentUser(@AuthenticationPrincipal Jwt jwt) {
-        return new CurrentUser(jwt.getSubject(), jwt.getClaimAsStringList("roles").stream().map(role -> role.startsWith("DEMO_") ? role.substring(5) : role).toList(), jwt.getClaim("employee_id"));
+        return new CurrentUser(jwt.getSubject(), jwt.getClaimAsStringList("roles").stream().map(role -> role.startsWith("DEMO_") ? role.substring(5) : role).toList(), jwt.getClaim("employee_id"), jwt.hasClaim("workspace_id"));
     }
 
     @GetMapping("/admin/accounts")
@@ -113,7 +113,7 @@ public class AccountController {
 
     public record EnabledRequest(@NotNull Boolean enabled) { }
     public record RoleRequest(@NotNull AccountRole role, @Positive Long employeeId) { }
-    public record CurrentUser(String email, List<String> roles, Object employeeId) { }
+    public record CurrentUser(String email, List<String> roles, Object employeeId, boolean demoWorkspace) { }
     public record AccountSummary(Long id, String email, AccountRole role, Long employeeId, boolean enabled) {
         static AccountSummary from(UserAccount account) {
             return new AccountSummary(account.getId(), account.getEmail(),
