@@ -1,0 +1,62 @@
+services:
+  mysql:
+    restart: unless-stopped
+    mem_limit: 2g
+    ports: !reset []
+  eureka:
+    restart: unless-stopped
+    mem_limit: 768m
+    ports: !reset []
+  attendance:
+    restart: unless-stopped
+    mem_limit: 1g
+    ports: !reset []
+    environment:
+      JWT_ISSUER_URI: https://${HRMS_AUTH_HOST:?Set HRMS_AUTH_HOST}
+  payroll:
+    restart: unless-stopped
+    mem_limit: 1g
+    ports: !reset []
+    environment:
+      JWT_ISSUER_URI: https://${HRMS_AUTH_HOST:?Set HRMS_AUTH_HOST}
+  gateway:
+    restart: unless-stopped
+    mem_limit: 1g
+    ports: !reset []
+    environment:
+      CORS_ALLOWED_ORIGINS: https://${HRMS_WEB_HOST:?Set HRMS_WEB_HOST}
+      JWT_ISSUER_URI: https://${HRMS_AUTH_HOST:?Set HRMS_AUTH_HOST}
+  frontend:
+    profiles: [local-frontend]
+    ports: !reset []
+  auth:
+    restart: unless-stopped
+    mem_limit: 1g
+    ports: !reset []
+    environment:
+      JWT_ISSUER_URI: https://${HRMS_AUTH_HOST:?Set HRMS_AUTH_HOST}
+      OIDC_REDIRECT_URI: https://${HRMS_WEB_HOST:?Set HRMS_WEB_HOST}/login/callback
+      OIDC_POST_LOGOUT_REDIRECT_URI: https://${HRMS_WEB_HOST:?Set HRMS_WEB_HOST}/login
+      AUTH_CORS_ALLOWED_ORIGINS: https://${HRMS_WEB_HOST:?Set HRMS_WEB_HOST}
+      SESSION_COOKIE_SECURE: "true"
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    mem_limit: 256m
+    depends_on:
+      - gateway
+      - auth
+    environment:
+      HRMS_API_HOST: ${HRMS_API_HOST:?Set HRMS_API_HOST}
+      HRMS_AUTH_HOST: ${HRMS_AUTH_HOST:?Set HRMS_AUTH_HOST}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deployment/Caddyfile:/etc/caddy/Caddyfile:ro
+      - hrms_caddy_data:/data
+      - hrms_caddy_config:/config
+
+volumes:
+  hrms_caddy_data:
+  hrms_caddy_config:

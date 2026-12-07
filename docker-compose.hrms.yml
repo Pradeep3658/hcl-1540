@@ -10,7 +10,7 @@ services:
       - hrms_mysql_data:/var/lib/mysql
       - ./deployment/mysql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysql --protocol=TCP --host=127.0.0.1 --user=root --execute='SELECT 1' >/dev/null"]
       interval: 10s
       timeout: 5s
       retries: 12
