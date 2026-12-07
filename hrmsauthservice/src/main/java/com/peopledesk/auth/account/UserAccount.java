@@ -31,8 +31,22 @@ public class UserAccount {
     @Column(name = "password_hash", nullable = false, length = 100)
     private String passwordHash;
 
-    @Column(name = "employee_id", unique = true)
+    @Column(name = "employee_id")
     private Long employeeId;
+
+    @Column(name = "workspace_id", nullable = false, length = 36, updatable = false)
+    private String workspaceId = "legacy";
+
+    @Column(name = "full_name", length = 120)
+    private String fullName;
+
+    public void assignWorkspace(String workspaceId, String fullName) {
+        this.workspaceId = workspaceId;
+        this.fullName = fullName;
+    }
+
+    public String getWorkspaceId() { return workspaceId; }
+    public String getFullName() { return fullName; }
 
     @Column(nullable = false)
     private boolean enabled = true;

@@ -21,7 +21,7 @@ public class PayrollOwnership {
 
     public boolean ownsPayroll(Authentication authentication, Long payrollId) {
         if (payrollId == null) return false;
-        return payrollRepository.findById(payrollId)
+        return payrollRepository.findByIdAndWorkspaceId(payrollId, Workspace.from(authentication))
                 .map(payroll -> ownsEmployee(authentication, payroll.getEmployeeId()))
                 .orElse(false);
     }

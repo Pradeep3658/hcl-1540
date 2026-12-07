@@ -8,17 +8,20 @@ import java.util.List;
 
 public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
 
-    boolean existsByEmployeeId(Long employeeId);
+    java.util.Optional<Attendance> findByIdAndWorkspaceId(Long id, String workspaceId);
+    List<Attendance> findAllByWorkspaceId(String workspaceId);
+    boolean existsByEmployeeIdAndWorkspaceId(Long employeeId, String workspaceId);
+    long countByWorkspaceId(String workspaceId);
 
-    List<Attendance> findByEmployeeIdOrderByAttendanceDateDesc(Long employeeId);
+    List<Attendance> findByEmployeeIdAndWorkspaceIdOrderByAttendanceDateDesc(Long employeeId, String workspaceId);
 
-    List<Attendance> findByAttendanceDateOrderByEmployeeId(LocalDate attendanceDate);
+    List<Attendance> findByAttendanceDateAndWorkspaceIdOrderByEmployeeId(LocalDate attendanceDate, String workspaceId);
 
-    boolean existsByEmployeeIdAndAttendanceDate(Long employeeId, LocalDate attendanceDate);
+    boolean existsByEmployeeIdAndAttendanceDateAndWorkspaceId(Long employeeId, LocalDate attendanceDate, String workspaceId);
 
-    boolean existsByEmployeeIdAndAttendanceDateAndIdNot(
+    boolean existsByEmployeeIdAndAttendanceDateAndIdNotAndWorkspaceId(
             Long employeeId,
             LocalDate attendanceDate,
-            Long id
+            Long id, String workspaceId
     );
 }

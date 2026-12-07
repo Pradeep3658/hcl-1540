@@ -1425,3 +1425,30 @@ tr:hover td {
 .login-card p { margin: 0; }
 .login-card small { color: #657189; }
 .login-error { color: #b42318; }
+
+.signup-form fieldset {
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.signup-form input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #64748b;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+}
+.signup-form label { font-weight: 600; }
+.signup-form .signup-toggle {
+  justify-self: start;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+}

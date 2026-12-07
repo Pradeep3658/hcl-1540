@@ -32,7 +32,7 @@ class EmployeeOwnershipTest {
         recordOwner.setId(21L);
         Attendance record = new Attendance();
         record.setEmployee(recordOwner);
-        when(attendance.findById(100L)).thenReturn(Optional.of(record));
+        when(attendance.findByIdAndWorkspaceId(100L, "legacy")).thenReturn(Optional.of(record));
         assertTrue(ownership.ownsAttendance(authenticationFor(21), 100L));
         assertFalse(ownership.ownsAttendance(authenticationFor(22), 100L));
         assertFalse(ownership.ownsAttendance(authenticationFor(21), 101L));

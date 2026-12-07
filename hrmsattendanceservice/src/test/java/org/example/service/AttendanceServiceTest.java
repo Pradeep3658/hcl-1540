@@ -28,14 +28,14 @@ class AttendanceServiceTest {
                 () -> service.createAttendance(new AttendanceRequest(null, null, null, null, null)));
 
         assertEquals(400, error.getStatusCode().value());
-        verify(employeeRepository, never()).findById(org.mockito.ArgumentMatchers.anyLong());
+        verify(employeeRepository, never()).findByIdAndWorkspaceId(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyString());
     }
 
     @Test
     void rejectsDuplicateEmployeeDatePair() {
         var date = LocalDate.of(2026, 12, 1);
-        when(employeeRepository.findById(7L)).thenReturn(java.util.Optional.of(new org.example.model.Employee()));
-        when(attendanceRepository.existsByEmployeeIdAndAttendanceDate(7L, date)).thenReturn(true);
+        when(employeeRepository.findByIdAndWorkspaceId(7L, "legacy")).thenReturn(java.util.Optional.of(new org.example.model.Employee()));
+        when(attendanceRepository.existsByEmployeeIdAndAttendanceDateAndWorkspaceId(7L, date, "legacy")).thenReturn(true);
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> service.createAttendance(new AttendanceRequest(7L, date, AttendanceStatus.PRESENT, null, null)));
@@ -52,7 +52,7 @@ class AttendanceServiceTest {
                 () -> service.createAttendance(request));
         assertEquals(400, error.getStatusCode().value());
         org.junit.jupiter.api.Assertions.assertTrue(error.getReason().contains("at or after"));
-        verify(employeeRepository, never()).findById(org.mockito.ArgumentMatchers.anyLong());
+        verify(employeeRepository, never()).findByIdAndWorkspaceId(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyString());
         verify(attendanceRepository, never()).save(org.mockito.ArgumentMatchers.any());
     }
 
@@ -60,8 +60,8 @@ class AttendanceServiceTest {
     void acceptsEqualCheckInAndCheckOutTimes() {
         var request = new AttendanceRequest(7L, LocalDate.of(2026, 12, 5),
                 AttendanceStatus.PRESENT, java.time.LocalTime.of(9, 0), java.time.LocalTime.of(9, 0));
-        when(employeeRepository.findById(7L)).thenReturn(java.util.Optional.of(new org.example.model.Employee()));
-        when(attendanceRepository.existsByEmployeeIdAndAttendanceDate(7L, request.attendanceDate())).thenReturn(false);
+        when(employeeRepository.findByIdAndWorkspaceId(7L, "legacy")).thenReturn(java.util.Optional.of(new org.example.model.Employee()));
+        when(attendanceRepository.existsByEmployeeIdAndAttendanceDateAndWorkspaceId(7L, request.attendanceDate(), "legacy")).thenReturn(false);
         when(attendanceRepository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(invocation -> invocation.getArgument(0));
         org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> service.createAttendance(request));
     }

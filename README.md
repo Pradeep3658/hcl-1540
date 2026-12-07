@@ -8,6 +8,8 @@ This repository contains several Java training projects, certificates, a JWT dem
 
 PeopleDesk supports employee records, attendance tracking, regular and attendance-based payroll, and role-based access for Admin, HR, and Employee users. Admins manage accounts, HR manages employee records and payroll, and Employees can view their own records.
 
+Public signup creates an isolated demo workspace with a sample employee and a workspace administrator. Use fictional employee data when trying the demo. Existing accounts and records stay in the original workspace. The live signup form becomes available once the production rollout is enabled.
+
 ### Architecture and stack
 
 A single EC2 instance runs the stack in Docker Compose. Caddy terminates HTTPS and serves the React and Vite frontend. Spring Cloud Gateway routes requests to Attendance and Payroll, Eureka provides service discovery, and Payroll reads attendance through OpenFeign. The Auth service uses Spring Security and OpenID Connect with PKCE and JWTs. The backend uses Java 17, Spring Boot, and Maven. MySQL 8.4 stores records in a persistent Docker volume.

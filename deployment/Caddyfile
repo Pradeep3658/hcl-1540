@@ -3,5 +3,8 @@
 }
 
 {$HRMS_AUTH_HOST} {
+	request_body /api/signup {
+		max_size 8KB
+	}
 	reverse_proxy auth:8083
 }

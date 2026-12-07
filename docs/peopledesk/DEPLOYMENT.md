@@ -6,9 +6,20 @@ The verified EC2 deployment serves the frontend and backend through Caddy on one
 
 PeopleDesk is available at [the public EC2 frontend](https://people.18-234-111-59.sslip.io/). The workflow in `.github/workflows/deploy.yml` tests and builds all five Java modules and React on pull requests and pushes to `main`. Only a successful push to `main` can request a deployment. Deployments run one at a time.
 
-The current VM has the root-owned script, scoped deployment account, read-only GitHub mirror, and restricted CI public key. The matching key is stored as a GitHub production secret. GitHub requires one PR approval and passing CI on `main`, and the `production` environment requires deployment approval. An administrator can retrieve the synthetic account password directly on the VM from `/home/ubuntu/.peopledesk-demo-admin-password`. The account email is `demo-admin@example.com`.
+The current VM has the root-owned script, scoped deployment account, read-only GitHub mirror, and restricted CI public key. The matching key is stored as a GitHub production secret. GitHub requires a pull request and passing CI on `main`, and the `production` environment requires deployment approval. An administrator can retrieve the synthetic account password directly on the VM from `/home/ubuntu/.peopledesk-demo-admin-password`. The account email is `demo-admin@example.com`.
 
-1. Require a reviewed pull request and the six CI jobs for changes to `main`. Configure the GitHub `production` environment to allow only `main`. Enable required deployment reviewers if available on the current plan.
+## Public signup rollout
+
+The integration job starts a disposable Compose project and checks signup, OIDC sign-in, legacy accounts, role permissions, two isolated demo workspaces, and persistence after restarting MySQL and Auth. Production approval still applies.
+
+1. On the VM, take an owner-readable logical backup of the three HRMS schemas using the MySQL administrator. Keep the current Compose project and record the deployed commit before applying the migrations. The backup contains account hashes and application data and stays on the VM.
+2. Keep `SIGNUP_ENABLED=false` in the production environment for the first rollout. Auth Flyway V2–V5 adds workspace columns and indexes. Existing records default to the legacy workspace. If Auth uses a non-root MySQL login, the database administrator must temporarily grant that account `ALTER`, `CREATE`, and `INDEX` on `hrms_attendance_db.employees`, `hrms_attendance_db.attendance`, and `hrms_payroll_db.payroll`. Auth also needs its existing application privileges on the three schemas. Revoke the temporary DDL grants after the migrations succeed.
+3. Approve the GitHub deployment. Verify the deployed revision, all services, and a legacy sign-in before setting `SIGNUP_ENABLED=true` in the VM's `.env.hrms`. Recreate the Auth container with the same project and Compose layers, then verify two demo sign-ins and their isolation over public HTTPS.
+4. Disable signup and recreate Auth if registration has to be suspended. Before any demo rows are created, the previous application revision can run against the additive schema. Once demo rows exist, retain the workspace-aware application on rollback. An older unscoped revision could expose demo records to legacy accounts. If restoring the previous database snapshot is necessary, coordinate a maintenance window and preserve post-backup changes before restoring.
+
+Registration accepts passphrases of at least 14 characters within BCrypt's 72-byte limit. It uses an eight-attempt IP limit and a 40-attempt deployment limit per 15-minute window, plus a maximum of 100 registered demo workspaces. Each workspace starts with a fictional employee and has limits on demo accounts, employees, attendance records, and payroll records.
+
+1. Require a pull request and the configured CI jobs for changes to `main`. Configure the GitHub `production` environment to allow only `main`. Enable required deployment reviewers if available on the current plan.
 2. Create a dedicated Linux account named `peopledesk-deploy` with a locked password, a login shell, and no Docker group membership. Allow only the root-owned deployment script through sudo. Run `visudo` to install and validate the rule:
 
    ```sudoers

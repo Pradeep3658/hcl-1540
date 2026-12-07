@@ -1,6 +1,8 @@
 
 package com.campus.impl;
 
+import com.campus.security.Workspace;
+
 import com.campus.client.AttendanceClient;
 import com.campus.dto.AttendanceDTO;
 import com.campus.dto.PayrollDTO;
@@ -37,6 +39,10 @@ public class PayrollServiceImpl implements PayrollService {
     // Generate Normal Payroll
     @Override
     public PayrollDTO generatePayroll(PayrollDTO payrollDTO) {
+        return generatePayroll(payrollDTO, false);
+    }
+
+    private PayrollDTO generatePayroll(PayrollDTO payrollDTO, boolean attendanceVerified) {
 
         BigDecimal basicSalary = payrollDTO.getBasicSalary();
 
@@ -75,7 +81,15 @@ public class PayrollServiceImpl implements PayrollService {
                     "Net salary cannot be negative");
         }
 
+        String workspace = Workspace.current();
+        if (!Workspace.LEGACY.equals(workspace)) {
+            if (payrollRepository.countByWorkspaceId(workspace) >= 100) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Demo payroll limit reached");
+            }
+            if (!attendanceVerified) attendanceFor(payrollDTO.getEmployeeId());
+        }
         Payroll payroll = new Payroll();
+        payroll.assignWorkspace(workspace);
 
         payroll.setEmployeeId(payrollDTO.getEmployeeId());
         payroll.setBasicSalary(basicSalary);
@@ -124,7 +138,7 @@ public class PayrollServiceImpl implements PayrollService {
 
         // Fetch Attendance Using Feign Client
         List<AttendanceDTO> attendanceRecords =
-                attendanceClient.getAttendanceByEmployee(employeeId);
+                attendanceFor(employeeId);
 
         // Filter Attendance By Month and Year
         List<AttendanceDTO> monthlyAttendance =
@@ -196,14 +210,22 @@ public class PayrollServiceImpl implements PayrollService {
         calculatedPayroll.setYear(year);
 
         // Generate and Save Final Payroll
-        return generatePayroll(calculatedPayroll);
+        return generatePayroll(calculatedPayroll, true);
     }
 
     // Get All Payroll Records
+    private List<AttendanceDTO> attendanceFor(Long employeeId) {
+        try {
+            return attendanceClient.getAttendanceByEmployee(employeeId);
+        } catch (feign.FeignException.NotFound ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Employee not found");
+        }
+    }
+
     @Override
     public List<PayrollDTO> getAllPayrolls() {
 
-        return payrollRepository.findAll()
+        return payrollRepository.findAllByWorkspaceId(Workspace.current())
                 .stream()
                 .map(this::convertToDTO)
                 .toList();
@@ -213,7 +235,7 @@ public class PayrollServiceImpl implements PayrollService {
     @Override
     public PayrollDTO getPayrollById(Long id) {
 
-        Payroll payroll = payrollRepository.findById(id)
+        Payroll payroll = payrollRepository.findByIdAndWorkspaceId(id, Workspace.current())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Payroll not found"));
@@ -226,7 +248,7 @@ public class PayrollServiceImpl implements PayrollService {
     public List<PayrollDTO> getPayrollByEmployeeId(
             Long employeeId) {
 
-        return payrollRepository.findByEmployeeId(employeeId)
+        return payrollRepository.findByEmployeeIdAndWorkspaceId(employeeId, Workspace.current())
                 .stream()
                 .map(this::convertToDTO)
                 .toList();
@@ -237,7 +259,7 @@ public class PayrollServiceImpl implements PayrollService {
     public List<PayrollDTO> getPayrollByMonthAndYear(
             Integer month, Integer year) {
 
-        return payrollRepository.findByMonthAndYear(month, year)
+        return payrollRepository.findByMonthAndYearAndWorkspaceId(month, year, Workspace.current())
                 .stream()
                 .map(this::convertToDTO)
                 .toList();
@@ -247,14 +269,9 @@ public class PayrollServiceImpl implements PayrollService {
     @Override
     public void deletePayroll(Long id) {
 
-        if (!payrollRepository.existsById(id)) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Payroll not found");
-        }
-
-        payrollRepository.deleteById(id);
+        Payroll payroll = payrollRepository.findByIdAndWorkspaceId(id, Workspace.current())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payroll not found"));
+        payrollRepository.delete(payroll);
     }
 
     // Check Attendance Service

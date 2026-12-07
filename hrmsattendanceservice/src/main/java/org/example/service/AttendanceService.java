@@ -1,5 +1,7 @@
 package org.example.service;
 
+import org.example.security.Workspace;
+
 import org.example.dto.AttendanceRequest;
 import org.example.dto.AttendanceResponse;
 import org.example.model.Attendance;
@@ -34,10 +36,13 @@ public class AttendanceService {
 
     public AttendanceResponse createAttendance(AttendanceRequest request) {
         validateRequest(request);
+        if (!Workspace.LEGACY.equals(Workspace.current()) && attendanceRepository.countByWorkspaceId(Workspace.current()) >= 500) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Demo attendance limit reached");
+        }
         Employee employee = getEmployee(request.employeeId());
 
-        if (attendanceRepository.existsByEmployeeIdAndAttendanceDate(
-                request.employeeId(), request.attendanceDate())) {
+        if (attendanceRepository.existsByEmployeeIdAndAttendanceDateAndWorkspaceId(
+                request.employeeId(), request.attendanceDate(), Workspace.current())) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Attendance already exists for this employee and date"
@@ -49,7 +54,7 @@ public class AttendanceService {
 
     @Transactional(readOnly = true)
     public List<AttendanceResponse> getAllAttendance() {
-        return attendanceRepository.findAll().stream()
+        return attendanceRepository.findAllByWorkspaceId(Workspace.current()).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
     }
@@ -60,25 +65,25 @@ public class AttendanceService {
     }
 
     private Attendance findAttendanceById(Long id) {
-        return attendanceRepository.findById(id)
+        return attendanceRepository.findByIdAndWorkspaceId(id, Workspace.current())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Attendance not found with ID: " + id));
     }
 
     @Transactional(readOnly = true)
     public List<AttendanceResponse> getAttendanceByEmployee(Long employeeId) {
-        if (!employeeRepository.existsById(employeeId)) {
+        if (!employeeRepository.existsByIdAndWorkspaceId(employeeId, Workspace.current())) {
             throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND, "Employee not found with ID: " + employeeId);
         }
-        return attendanceRepository.findByEmployeeIdOrderByAttendanceDateDesc(employeeId).stream()
+        return attendanceRepository.findByEmployeeIdAndWorkspaceIdOrderByAttendanceDateDesc(employeeId, Workspace.current()).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public List<AttendanceResponse> getAttendanceByDate(LocalDate date) {
-        return attendanceRepository.findByAttendanceDateOrderByEmployeeId(date).stream()
+        return attendanceRepository.findByAttendanceDateAndWorkspaceIdOrderByEmployeeId(date, Workspace.current()).stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
     }
@@ -88,8 +93,8 @@ public class AttendanceService {
         Attendance attendance = findAttendanceById(id);
         Employee employee = getEmployee(request.employeeId());
 
-        if (attendanceRepository.existsByEmployeeIdAndAttendanceDateAndIdNot(
-                request.employeeId(), request.attendanceDate(), id)) {
+        if (attendanceRepository.existsByEmployeeIdAndAttendanceDateAndIdNotAndWorkspaceId(
+                request.employeeId(), request.attendanceDate(), id, Workspace.current())) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Attendance already exists for this employee and date"
@@ -113,7 +118,7 @@ public class AttendanceService {
         if (employeeId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "employeeId is required");
         }
-        return employeeRepository.findById(employeeId)
+        return employeeRepository.findByIdAndWorkspaceId(employeeId, Workspace.current())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Employee not found with ID: " + employeeId));
     }
@@ -156,6 +161,7 @@ public class AttendanceService {
 
     private Attendance toAttendance(AttendanceRequest request, Employee employee) {
         Attendance attendance = new Attendance();
+        attendance.assignWorkspace(Workspace.current());
         attendance.setEmployee(employee);
         attendance.setAttendanceDate(request.attendanceDate());
         attendance.setStatus(request.status());

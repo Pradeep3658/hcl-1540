@@ -10,6 +10,15 @@ public class Employee {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "workspace_id", length = 36, nullable = false, updatable = false)
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String workspaceId = "legacy";
+
+    public void assignWorkspace(String workspaceId) {
+        this.workspaceId = workspaceId;
+    }
+
+
     private String name;
     private String email;
     private String department;

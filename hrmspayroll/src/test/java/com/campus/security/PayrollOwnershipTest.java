@@ -19,7 +19,7 @@ class PayrollOwnershipTest {
 
     @Test
     void employeeCanReadOnlyTheirOwnPayrollRows() {
-        when(payroll.findById(100L)).thenReturn(Optional.of(payrollFor(21L)));
+        when(payroll.findByIdAndWorkspaceId(100L, "legacy")).thenReturn(Optional.of(payrollFor(21L)));
         var employee = authenticationFor(21);
         assertTrue(ownership.ownsEmployee(employee, 21L));
         assertTrue(ownership.ownsPayroll(employee, 100L));
