@@ -54,6 +54,8 @@ compose up -d --build frontend
 ready http://localhost:8080/actuator/health
 ready http://localhost:5173/register
 python3 deployment/test-signup.py verify
-compose restart mysql auth
+compose restart mysql
+compose up -d --no-build --wait --wait-timeout 120 mysql
+compose restart auth
 ready http://localhost:8083/actuator/health
 python3 deployment/test-signup.py persistence
