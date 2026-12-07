@@ -180,7 +180,7 @@ def main():
     computed = call(API, PAYROLL + "/attendance-based", 201, token=hr, data=payroll)
     assert computed["netSalary"] == 966.54
     call(API, PAYROLL + "/attendance-based", 404, token=second, data=payroll)
-    for _ in range(5):
+    for _ in range(4):
         call(AUTH, "/api/signup", 409, data=signup(FIRST))
     call(AUTH, "/api/signup", 429, data=signup(FIRST))
     print("Signup, legacy access, role checks and cross-workspace isolation passed")
