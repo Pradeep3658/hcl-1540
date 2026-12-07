@@ -45,7 +45,8 @@ def send(url, *, method=None, data=None, form=False, token=None, browser=None):
 
 def call(base, path, expected, **kwargs):
     status, _, body = send(base + path, **kwargs)
-    assert status == expected, f"{kwargs.get('method', 'GET')} {path}: expected {expected}, got {status}"
+    method = kwargs.get("method") or ("POST" if kwargs.get("data") is not None else "GET")
+    assert status == expected, f"{method} {path}: expected {expected}, got {status}"
     return json.loads(body) if body and status < 300 and body.startswith((b"{", b"[")) else None
 
 
@@ -156,11 +157,13 @@ def main():
     assert len(call(API, f"{ATTENDANCE}/employee/{eid}", 200, token=employee_token)) == 2
 
     payroll = dict(employeeId=eid, basicSalary=1000, bonus=10, deductions=5, month=12, year=2026)
-    for _ in range(30):
-        status, _, _ = send(API + PAYROLL, token=first)
+    for _ in range(55):
+        status, _, _ = send(API + PAYROLL + "/attendance-health", token=first)
         if status == 200:
             break
         time.sleep(2)
+    else:
+        raise AssertionError("Payroll could not resolve Attendance through Eureka")
     call(API, PAYROLL, 404, token=second, data=payroll)
     saved = call(API, PAYROLL, 201, token=hr, data=payroll)
     assert saved["netSalary"] == 1005

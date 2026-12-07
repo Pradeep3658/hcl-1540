@@ -3,7 +3,17 @@ set -euo pipefail
 umask 077
 work=$(mktemp -d)
 compose() { docker compose --project-name peopledesk-signup-ci --parallel 2 --env-file "$work/env" -f docker-compose.hrms.yml -f "$work/mysql.yml" "$@"; }
-cleanup() { compose down --volumes --remove-orphans >/dev/null 2>&1 || true; rm -rf "$work"; }
+cleanup() {
+  local result=$?
+  if (( result != 0 )); then
+    compose ps || true
+    compose logs --tail 65 auth attendance payroll gateway 2>&1 \
+      | sed -E 's#(https?://[^:[:space:]]+:)[^@[:space:]]+@#\1[redacted]@#g' \
+      | grep -E 'Caused by:|FeignException|Unable to find instance|Application run failed' | tail -25 || true
+  fi
+  compose down --volumes --remove-orphans >/dev/null 2>&1 || true
+  rm -rf "$work"
+}
 trap cleanup EXIT
 
 cat > "$work/mysql.yml" <<'YAML'
