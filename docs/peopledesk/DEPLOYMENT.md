@@ -6,7 +6,7 @@ The verified EC2 deployment serves the frontend and backend through Caddy on one
 
 PeopleDesk is available at [the public EC2 frontend](https://people.18-234-111-59.sslip.io/). The workflow in `.github/workflows/deploy.yml` tests and builds all five Java modules and React on pull requests and pushes to `main`. Only a successful push to `main` can request a deployment. Deployments run one at a time.
 
-The current VM already has the root-owned script, dedicated Linux account, scoped sudo rule and read-only GitHub mirror. Activation still needs the restricted CI key and GitHub environment settings. An administrator can retrieve the synthetic account password directly on the VM from `/home/ubuntu/.peopledesk-demo-admin-password`. The account email is `demo-admin@example.com`.
+The current VM has the root-owned script, scoped deployment account, read-only GitHub mirror, and restricted CI public key. The matching key is stored as a GitHub production secret. GitHub requires one PR approval and passing CI on `main`, and the `production` environment requires deployment approval. An administrator can retrieve the synthetic account password directly on the VM from `/home/ubuntu/.peopledesk-demo-admin-password`. The account email is `demo-admin@example.com`.
 
 1. Require a reviewed pull request and the six CI jobs for changes to `main`. Configure the GitHub `production` environment to allow only `main`. Enable required deployment reviewers if available on the current plan.
 2. Create a dedicated Linux account named `peopledesk-deploy` with a locked password, a login shell, and no Docker group membership. Allow only the root-owned deployment script through sudo. Run `visudo` to install and validate the rule:
