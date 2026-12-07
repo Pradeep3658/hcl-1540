@@ -9,12 +9,20 @@ import java.math.BigDecimal;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
 public class Payroll {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "workspace_id", length = 36, nullable = false, updatable = false)
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String workspaceId = "legacy";
+
+    public void assignWorkspace(String workspaceId) {
+        this.workspaceId = workspaceId;
+    }
+
 
     private Long employeeId;
 

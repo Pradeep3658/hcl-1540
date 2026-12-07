@@ -19,6 +19,15 @@ public class Attendance {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "workspace_id", length = 36, nullable = false, updatable = false)
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String workspaceId = "legacy";
+
+    public void assignWorkspace(String workspaceId) {
+        this.workspaceId = workspaceId;
+    }
+
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "employee_id", nullable = false)
     private Employee employee;

@@ -12,6 +12,12 @@ public class AttendanceClientOAuth2Configuration {
     @Bean
     RequestInterceptor attendanceServiceAuthorization(OAuth2AuthorizedClientManager authorizedClientManager) {
         return request -> {
+            var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if (!com.campus.security.Workspace.LEGACY.equals(com.campus.security.Workspace.from(authentication))
+                    && authentication.getPrincipal() instanceof org.springframework.security.oauth2.jwt.Jwt jwt) {
+                request.header("Authorization", "Bearer " + jwt.getTokenValue());
+                return;
+            }
             OAuth2AuthorizeRequest authorizeRequest = OAuth2AuthorizeRequest
                     .withClientRegistrationId("attendance-service")
                     .principal("hrmspayroll-service")

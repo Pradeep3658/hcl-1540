@@ -24,7 +24,7 @@ public class EmployeeOwnership {
 
     public boolean ownsAttendance(Authentication authentication, Long attendanceId) {
         if (attendanceId == null) return false;
-        return attendanceRepository.findById(attendanceId)
+        return attendanceRepository.findByIdAndWorkspaceId(attendanceId, Workspace.from(authentication))
                 .map(Attendance::getEmployee)
                 .map(employee -> ownsEmployee(authentication, employee.getId()))
                 .orElse(false);

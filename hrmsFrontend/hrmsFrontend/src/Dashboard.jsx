@@ -559,7 +559,7 @@ function Dashboard() {
 
           ) : activeView === 'accounts' && roles.includes('ADMIN') ? (
 
-            <AccountManagement />
+            <AccountManagement demoWorkspace={account?.demoWorkspace} />
 
           ) : (
 

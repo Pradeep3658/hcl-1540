@@ -18,13 +18,13 @@
       <p class="message error" role="alert" th:if="${param.logout}">You have signed out.</p>
       <form method="post" th:action="@{/login}" autocomplete="on">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-        <label for="username">Work email</label>
+        <label for="username">Email</label>
         <input id="username" name="username" type="email" autocomplete="username" required maxlength="190" autofocus>
         <label for="password">Password</label>
         <input id="password" name="password" type="password" autocomplete="current-password" required>
         <button type="submit">Sign in</button>
       </form>
-      <p class="help">Contact your PeopleDesk administrator if you need an account.</p>
+      <p class="help">Don't have an account? <a th:href="${signupUrl}">Sign up</a></p>
     </section>
   </main>
 </body>

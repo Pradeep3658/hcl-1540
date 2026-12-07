@@ -3,7 +3,7 @@ import { createAccount, getAccounts, setAccountEnabled, setAccountRole } from '.
 
 const emptyAccount = { email: '', initialPassword: '', role: 'HR', employeeId: '' };
 
-export default function AccountManagement() {
+export default function AccountManagement({ demoWorkspace }) {
   const [accounts, setAccounts] = useState([]);
   const [form, setForm] = useState(emptyAccount);
   const [error, setError] = useState('');
@@ -24,7 +24,12 @@ export default function AccountManagement() {
   }, []);
 
   async function submit(event) {
-    event.preventDefault(); setBusy(true); setError(''); setNotice('');
+    event.preventDefault(); setError(''); setNotice('');
+    if (demoWorkspace && !form.email.trim().toLowerCase().endsWith('.invalid')) {
+      setError('Use a fictional email domain ending in .invalid.');
+      return;
+    }
+    setBusy(true);
     try {
       await createAccount({
         ...form,
@@ -59,7 +64,7 @@ export default function AccountManagement() {
       <section className="panel table-panel">
         <h2>Provision account</h2>
         <form onSubmit={submit} className="form-grid">
-          <label className="form-field"><span>Work email</span><input type="email" maxLength="190" required value={form.email} onChange={event => setForm({ ...form, email: event.target.value })} /></label>
+          <label className="form-field"><span>{demoWorkspace ? 'Fictional email' : 'Work email'}</span><input type="email" placeholder={demoWorkspace ? 'person@example.invalid' : undefined} maxLength="190" required value={form.email} onChange={event => setForm({ ...form, email: event.target.value })} /></label>
           <label className="form-field"><span>Temporary password (14–72 UTF-8 bytes)</span><input type="password" autoComplete="new-password" minLength="14" maxLength="72" required value={form.initialPassword} onChange={event => setForm({ ...form, initialPassword: event.target.value })} /></label>
           <label className="form-field"><span>Role</span><select value={form.role} onChange={event => setForm({ ...form, role: event.target.value })}><option>HR</option><option>EMPLOYEE</option><option>ADMIN</option></select></label>
           {form.role === 'EMPLOYEE' && <label className="form-field"><span>Employee ID</span><input type="number" min="1" required value={form.employeeId} onChange={event => setForm({ ...form, employeeId: event.target.value })} /></label>}

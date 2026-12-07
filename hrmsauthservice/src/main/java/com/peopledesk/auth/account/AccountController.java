@@ -36,23 +36,23 @@ public class AccountController {
 
     @GetMapping("/me")
     public CurrentUser currentUser(@AuthenticationPrincipal Jwt jwt) {
-        return new CurrentUser(jwt.getSubject(), jwt.getClaimAsStringList("roles"), jwt.getClaim("employee_id"));
+        return new CurrentUser(jwt.getSubject(), jwt.getClaimAsStringList("roles").stream().map(role -> role.startsWith("DEMO_") ? role.substring(5) : role).toList(), jwt.getClaim("employee_id"), jwt.hasClaim("workspace_id"));
     }
 
     @GetMapping("/admin/accounts")
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true)
-    public List<AccountSummary> accounts() {
-        return accounts.findAll().stream().map(AccountSummary::from).toList();
+    public List<AccountSummary> accounts(@AuthenticationPrincipal Jwt jwt) {
+        return accounts.findAllByWorkspaceId(workspace(jwt)).stream().map(AccountSummary::from).toList();
     }
 
     @PostMapping("/admin/accounts")
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
-    public AccountSummary create(@Valid @RequestBody CreateAccountRequest request) {
+    public AccountSummary create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateAccountRequest request) {
         try {
             return AccountSummary.from(provisioning.provision(
-                    request.email(), request.initialPassword(), request.role(), request.employeeId()));
+                    request.email(), request.initialPassword(), request.role(), request.employeeId(), workspace(jwt)));
         } catch (IllegalArgumentException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
         }
@@ -60,18 +60,22 @@ public class AccountController {
 
     @PatchMapping("/admin/accounts/{id}/enabled")
     @PreAuthorize("hasRole('ADMIN')")
-    public AccountSummary setEnabled(@PathVariable Long id, @Valid @RequestBody EnabledRequest request) {
-        UserAccount account = accounts.findById(id)
+    public AccountSummary setEnabled(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @Valid @RequestBody EnabledRequest request) {
+        UserAccount account = accounts.findByIdAndWorkspaceId(id, workspace(jwt))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
+        guardOwnAccount(jwt, account);
         if (Boolean.TRUE.equals(request.enabled())) account.enable(); else account.disable();
         return AccountSummary.from(accounts.save(account));
     }
 
     @PatchMapping("/admin/accounts/{id}/role")
     @PreAuthorize("hasRole('ADMIN')")
-    public AccountSummary setRole(@PathVariable Long id, @Valid @RequestBody RoleRequest request) {
+    public AccountSummary setRole(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @Valid @RequestBody RoleRequest request) {
+        UserAccount account = accounts.findByIdAndWorkspaceId(id, workspace(jwt))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
+        guardOwnAccount(jwt, account);
         try {
-            return AccountSummary.from(provisioning.changeRole(id, request.role(), request.employeeId()));
+            return AccountSummary.from(provisioning.changeRole(id, request.role(), request.employeeId(), workspace(jwt)));
         } catch (IllegalArgumentException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
         }
@@ -80,9 +84,24 @@ public class AccountController {
     @DeleteMapping("/admin/accounts/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
-        if (!accounts.existsById(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found");
-        accounts.deleteById(id);
+    public void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        UserAccount account = accounts.findByIdAndWorkspaceId(id, workspace(jwt))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found"));
+        guardOwnAccount(jwt, account);
+        accounts.delete(account);
+    }
+
+    private static String workspace(Jwt jwt) {
+        String id = jwt.getClaimAsString("workspace_id");
+        if (id == null) return "legacy";
+        if (id.matches("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")) return id;
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Invalid workspace");
+    }
+
+    private static void guardOwnAccount(Jwt jwt, UserAccount account) {
+        if (!"legacy".equals(workspace(jwt)) && jwt.getSubject().equals(account.getEmail())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot change your own demo administrator account");
+        }
     }
 
     public record CreateAccountRequest(
@@ -94,7 +113,7 @@ public class AccountController {
 
     public record EnabledRequest(@NotNull Boolean enabled) { }
     public record RoleRequest(@NotNull AccountRole role, @Positive Long employeeId) { }
-    public record CurrentUser(String email, List<String> roles, Object employeeId) { }
+    public record CurrentUser(String email, List<String> roles, Object employeeId, boolean demoWorkspace) { }
     public record AccountSummary(Long id, String email, AccountRole role, Long employeeId, boolean enabled) {
         static AccountSummary from(UserAccount account) {
             return new AccountSummary(account.getId(), account.getEmail(),

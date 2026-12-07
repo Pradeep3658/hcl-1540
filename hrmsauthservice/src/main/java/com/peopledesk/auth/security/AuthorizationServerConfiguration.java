@@ -113,7 +113,11 @@ public class AuthorizationServerConfiguration {
             }
             accounts.findByEmail(UserAccount.normalizeEmail(context.getPrincipal().getName())).ifPresent(account -> {
                 context.getClaims().audience(List.of("hrms-api"));
-                context.getClaims().claim("roles", account.getRoles().stream().map(Enum::name).sorted().toList());
+                boolean demo = !"legacy".equals(account.getWorkspaceId());
+                if (demo) context.getClaims().claim("workspace_id", account.getWorkspaceId());
+                context.getClaims().claim("roles", account.getRoles().stream()
+                        .map(role -> demo ? "DEMO_" + role.name() : role.name()).sorted().toList());
+                if (account.getFullName() != null) context.getClaims().claim("name", account.getFullName());
                 context.getClaims().claim("email", account.getEmail());
                 if (account.getEmployeeId() != null) {
                     context.getClaims().claim("employee_id", account.getEmployeeId());

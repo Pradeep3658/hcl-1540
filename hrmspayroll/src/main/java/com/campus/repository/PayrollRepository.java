@@ -9,8 +9,11 @@ import java.util.List;
 @Repository
 public interface PayrollRepository extends JpaRepository<Payroll, Long> {
 
-    List<Payroll> findByEmployeeId(Long employeeId);
+    java.util.Optional<Payroll> findByIdAndWorkspaceId(Long id, String workspaceId);
+    List<Payroll> findAllByWorkspaceId(String workspaceId);
+    long countByWorkspaceId(String workspaceId);
+    List<Payroll> findByEmployeeIdAndWorkspaceId(Long employeeId, String workspaceId);
 
-    List<Payroll> findByMonthAndYear(Integer month, Integer year);
+    List<Payroll> findByMonthAndYearAndWorkspaceId(Integer month, Integer year, String workspaceId);
 
 }

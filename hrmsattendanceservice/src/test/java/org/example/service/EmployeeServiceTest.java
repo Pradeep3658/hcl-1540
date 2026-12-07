@@ -20,8 +20,8 @@ class EmployeeServiceTest {
 
     @Test
     void preventsDeletingEmployeesWithAttendanceHistory() {
-        when(employeeRepository.existsById(9L)).thenReturn(true);
-        when(attendanceRepository.existsByEmployeeId(9L)).thenReturn(true);
+        when(employeeRepository.existsByIdAndWorkspaceId(9L, "legacy")).thenReturn(true);
+        when(attendanceRepository.existsByEmployeeIdAndWorkspaceId(9L, "legacy")).thenReturn(true);
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> service.deleteEmployeeById(9L));
@@ -32,8 +32,8 @@ class EmployeeServiceTest {
 
     @Test
     void deletesEmployeeWithoutAttendance() {
-        when(employeeRepository.existsById(9L)).thenReturn(true);
-        when(attendanceRepository.existsByEmployeeId(9L)).thenReturn(false);
+        when(employeeRepository.existsByIdAndWorkspaceId(9L, "legacy")).thenReturn(true);
+        when(attendanceRepository.existsByEmployeeIdAndWorkspaceId(9L, "legacy")).thenReturn(false);
 
         assertEquals("Employee deleted successfully", service.deleteEmployeeById(9L));
         verify(employeeRepository).deleteById(9L);

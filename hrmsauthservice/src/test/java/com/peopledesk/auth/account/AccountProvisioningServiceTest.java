@@ -32,7 +32,7 @@ class AccountProvisioningServiceTest {
     @Test
     void requiresEmployeeMappingOnlyForEmployeeRole() {
         when(accounts.existsByEmail("employee@example.test")).thenReturn(false);
-        when(accounts.existsByEmployeeId(41L)).thenReturn(false);
+        when(accounts.existsByEmployeeIdAndWorkspaceId(41L, "legacy")).thenReturn(false);
         when(accounts.save(any(UserAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
         assertEquals(41L, service.provision("employee@example.test", "a-long-initial-password",
                 AccountRole.EMPLOYEE, 41L).getEmployeeId());

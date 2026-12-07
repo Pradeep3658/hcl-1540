@@ -8,7 +8,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import java.util.List;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -21,6 +21,7 @@ public class ApiSecurityConfiguration {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/signup").permitAll()
                         .requestMatchers("/api/me").authenticated()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
@@ -53,11 +54,17 @@ public class ApiSecurityConfiguration {
 
     @Bean
     JwtAuthenticationConverter rolesConverter() {
-        JwtGrantedAuthoritiesConverter roles = new JwtGrantedAuthoritiesConverter();
-        roles.setAuthoritiesClaimName("roles");
-        roles.setAuthorityPrefix("ROLE_");
+
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(roles);
+        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+            boolean demo = jwt.hasClaim("workspace_id");
+            var claims = jwt.getClaimAsStringList("roles");
+            if (claims == null) return List.of();
+            return claims.stream().filter(role -> role.startsWith("DEMO_") == demo)
+                    .map(role -> new org.springframework.security.core.authority.SimpleGrantedAuthority(
+                            "ROLE_" + (demo ? role.substring(5) : role)))
+                    .map(org.springframework.security.core.GrantedAuthority.class::cast).toList();
+        });
         return converter;
     }
 }

@@ -38,6 +38,7 @@ services:
       OIDC_REDIRECT_URI: https://${HRMS_WEB_HOST:?Set HRMS_WEB_HOST}/login/callback
       OIDC_POST_LOGOUT_REDIRECT_URI: https://${HRMS_WEB_HOST:?Set HRMS_WEB_HOST}/login
       AUTH_CORS_ALLOWED_ORIGINS: https://${HRMS_WEB_HOST:?Set HRMS_WEB_HOST}
+      SIGNUP_ENABLED: ${SIGNUP_ENABLED:-false}
       SESSION_COOKIE_SECURE: "true"
   proxy:
     image: caddy:2-alpine

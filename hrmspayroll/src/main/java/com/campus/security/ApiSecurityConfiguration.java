@@ -67,7 +67,7 @@ public class ApiSecurityConfiguration {
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
             Collection<GrantedAuthority> authorities = new ArrayList<>(scopes.convert(jwt));
             List<String> roles = jwt.getClaimAsStringList("roles");
-            if (roles != null) roles.forEach(role -> authorities.add(new SimpleGrantedAuthority("ROLE_" + role)));
+            if (roles != null) roles.forEach(role -> authorities.add(new SimpleGrantedAuthority("ROLE_" + Workspace.role(jwt, role))));
             return authorities;
         });
         return converter;
