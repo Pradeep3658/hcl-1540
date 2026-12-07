@@ -1,0 +1,7 @@
+{$HRMS_API_HOST} {
+	reverse_proxy gateway:8080
+}
+
+{$HRMS_AUTH_HOST} {
+	reverse_proxy auth:8083
+}

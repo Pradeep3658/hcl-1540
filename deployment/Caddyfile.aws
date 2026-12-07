@@ -1,0 +1,5 @@
+import /etc/caddy/backend.Caddyfile
+
+{$HRMS_WEB_HOST} {
+	reverse_proxy frontend:80
+}

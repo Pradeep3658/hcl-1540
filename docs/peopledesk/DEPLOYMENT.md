@@ -1,6 +1,29 @@
 # PeopleDesk deployment guide
 
-This guide configures Railway services and a Vercel frontend. It does not create or deploy cloud resources. Never commit `.env` files or paste live credentials into source control.
+The verified EC2 deployment serves the frontend and backend through Caddy on one VM. The Railway and Vercel sections below describe the earlier split-hosting setup. Keep environment files and private keys outside Git.
+
+## EC2 CI/CD
+
+PeopleDesk is available at [the public EC2 frontend](https://people.18-234-111-59.sslip.io/). The workflow in `.github/workflows/deploy.yml` tests and builds all five Java modules and React on pull requests and pushes to `main`. Only a successful push to `main` can request a deployment. Deployments run one at a time.
+
+The current VM already has the root-owned script, dedicated Linux account, scoped sudo rule and read-only GitHub mirror. Activation still needs the restricted CI key and GitHub environment settings. An administrator can retrieve the synthetic account password directly on the VM from `/home/ubuntu/.peopledesk-demo-admin-password`. The account email is `demo-admin@example.com`.
+
+1. Require a reviewed pull request and the six CI jobs for changes to `main`. Configure the GitHub `production` environment to allow only `main`. Enable required deployment reviewers if available on the current plan.
+2. Create a dedicated Linux account named `peopledesk-deploy` with a locked password, a login shell, and no Docker group membership. Allow only the root-owned deployment script through sudo. Run `visudo` to install and validate the rule:
+
+   ```sudoers
+   peopledesk-deploy ALL=(root) NOPASSWD: /usr/local/sbin/peopledesk-deploy ""
+   ```
+
+   Authorize a separate CI public key for that account with this single `authorized_keys` line. Use the CI public key in place of the placeholder.
+
+   ```text
+   restrict,command="printf '%s\\n' \"$SSH_ORIGINAL_COMMAND\" | sudo -n /usr/local/sbin/peopledesk-deploy" ssh-ed25519 CI_PUBLIC_KEY
+   ```
+
+3. Keep a root-owned bare repository at `/var/lib/peopledesk/source.git` with `origin` pointing to the GitHub repository. For private GitHub access, give the VM a separate read-only repository deploy key and pin GitHub's SSH host key using a trusted source. Keep the current host-only `.env.hrms` in `/home/ubuntu/hrms_aws/hcl-1540/` with mode `0600`.
+4. Set the GitHub `production` environment variables `DEPLOY_HOST` to `18.234.111.59` and `DEPLOY_KNOWN_HOSTS` to the trusted EC2 OpenSSH known-hosts line for that IP. Add the CI private key as the `DEPLOY_SSH_KEY` environment secret.
+5. Merge the configuration through the review process and verify the first production run. The VM accepts a deployment only for GitHub's current `main` SHA. The script builds and starts the three Compose layers under the existing `hcl-1540` project, which keeps the MySQL volume, and checks the public HTTPS endpoints.
 
 ## Railway: backend services
 
